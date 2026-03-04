@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Analytics | Multi-Dept Intelligent Suite</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #f472b6; --accent: #22d3ee;
+            --danger: #ff4d4d; --success: #00ca82; --text-dark: #0f172a;
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: #f1f5f9; color: var(--text-dark); min-height: 100vh; }
+
+        /* MESH BACKGROUND */
+        .mesh-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                        radial-gradient(at 100% 100%, rgba(34, 211, 238, 0.1) 0px, transparent 50%);
+        }
+
+        /* NAVIGATION */
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem 5%; background: var(--glass); backdrop-filter: blur(20px);
+            position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .logo { font-weight: 800; font-size: 1.5rem; display: flex; align-items: center; gap: 8px; }
+        .logo span { color: var(--primary); }
+
+        .ai-toggle-wrapper { display: flex; align-items: center; gap: 15px; background: #fff; padding: 5px 15px; border-radius: 50px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+
+        /* DASHBOARD LAYOUT */
+        .app-container { display: grid; grid-template-columns: 260px 1fr 300px; gap: 1.5rem; padding: 2rem 5%; }
+
+        /* SIDEBAR MENU */
+        .sidebar { background: white; border-radius: 24px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.03); height: fit-content; }
+        .menu-item { 
+            padding: 12px 15px; border-radius: 12px; cursor: pointer; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 10px; color: #64748b; transition: 0.3s; font-weight: 600;
+        }
+        .menu-item:hover { background: #f8fafc; color: var(--primary); }
+        .menu-item.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
+
+        /* MAIN CONTENT */
+        .main-card { background: white; border-radius: 24px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.03); position: relative; }
+        .ai-badge { position: absolute; top: 20px; right: 20px; background: #e0e7ff; color: var(--primary); padding: 5px 12px; border-radius: 50px; font-size: 0.7rem; font-weight: 800; }
+
+        /* INSIGHT BOX */
+        .insight-box { margin-top: 1.5rem; padding: 1.5rem; border-radius: 16px; border-left: 5px solid var(--primary); transition: 0.5s; }
+        .ai-mode .insight-box { background: #f0f7ff; color: #1e40af; }
+        .standard-mode .insight-box { background: #f8fafc; color: #64748b; border-left-color: #cbd5e1; }
+
+        /* RIGHT PANEL */
+        .right-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+        .info-card { background: white; border-radius: 20px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+
+        /* UTILS */
+        .ai-only, .std-only { display: none; }
+        .ai-mode .ai-only { display: block; }
+        .standard-mode .std-only { display: block; }
+        
+        button.sw-btn { padding: 8px 20px; border-radius: 20px; border: none; cursor: pointer; font-weight: 700; transition: 0.3s; }
+        button.sw-btn.active { background: var(--primary); color: white; }
+
+        h2 { margin-bottom: 0.5rem; }
+        .dept-title { color: var(--primary); text-transform: capitalize; }
+    </style>
+</head>
+<body class="ai-mode">
+
+    <div class="mesh-bg"></div>
+
+    <nav>
+        <div class="logo"><i data-lucide="layout-dashboard"></i> Aura<span>Analytics</span></div>
+        <div class="ai-toggle-wrapper">
+            <span id="status-text" style="font-size: 0.8rem; font-weight: 800; color: var(--primary);">AI ENGINE ACTIVE</span>
+            <button class="sw-btn" id="btn-std" onclick="setGlobalMode('standard')">Manual</button>
+            <button class="sw-btn active" id="btn-ai" onclick="setGlobalMode('ai')">AI Mode</button>
+        </div>
+    </nav>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <h4 style="margin-bottom: 1.5rem; color: #94a3b8; font-size: 0.75rem; letter-spacing: 1px;">DEPARTMENTS</h4>
+            <div class="menu-item active" onclick="updateDept('sales', this)"><i data-lucide="trending-up"></i> Sales Report</div>
+            <div class="menu-item" onclick="updateDept('inventory', this)"><i data-lucide="package"></i> Inventory</div>
+            <div class="menu-item" onclick="updateDept('marketing', this)"><i data-lucide="megaphone"></i> Marketing</div>
+            <div class="menu-item" onclick="updateDept('team', this)"><i data-lucide="users"></i> Team Performance</div>
+            
+            <div style="margin-top: 2rem; padding: 1rem; background: #fff7ed; border-radius: 12px; font-size: 0.8rem; color: #9a3412;">
+                <strong>System Note:</strong> 
+                <span class="ai-only">AI is currently personalizing this layout for your Role (Administrator).</span>
+                <span class="std-only">Layout is fixed. Use manual filters to find data.</span>
+            </div>
+        </div>
+
+        <div class="main-card">
+            <span class="ai-badge ai-only">Predictive Analysis</span>
+            <h2><span class="dept-title" id="display-dept">Sales</span> Overview</h2>
+            <p id="dept-desc" style="color: #64748b; margin-bottom: 2rem;">Real-time performance metrics and department health.</p>
+            
+            <canvas id="deptChart" height="160"></canvas>
+
+            <div class="insight-box">
+                <div class="ai-only">
+                    <h4 style="display:flex; align-items:center; gap:8px;"><i data-lucide="sparkles"></i> AI Smart Report</h4>
+                    <p id="ai-report-text" style="margin-top: 8px; font-size: 0.95rem;">Detecting patterns...</p>
+                </div>
+                <div class="std-only">
+                    <h4 style="color: #64748b;">Raw System Logs</h4>
+                    <p id="std-report-text" style="margin-top: 8px; font-size: 0.85rem; font-family: monospace;">Fetching raw_data_v1.0.4...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="info-card">
+                <h4 style="color: #64748b; font-size: 0.8rem; margin-bottom: 1rem;">DEPARTMENT HEALTH</h4>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span id="health-label" style="font-weight: 800; font-size: 1.5rem;">Good</span>
+                    <i data-lucide="activity" class="ai-only" style="color:var(--success)"></i>
+                </div>
+                <div class="ai-only" style="margin-top: 10px; font-size: 0.8rem; color: var(--primary);">
+                    No intervention required. AI is monitoring fluctuations.
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h4 style="color: #64748b; font-size: 0.8rem; margin-bottom: 1rem;">QUICK ACTIONS</h4>
+                <button style="width:100%; padding:10px; border-radius:8px; border:1px solid #e2e8f0; background:white; cursor:pointer; margin-bottom:10px;">Export CSV</button>
+                <button class="ai-only" style="width:100%; padding:10px; border-radius:8px; border:none; background:var(--primary); color:white; cursor:pointer;">Generate AI Executive Summary</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // DEPARTMENT DATA ENGINE
+        const deptData = {
+            sales: {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                data: [30, 45, 32, 60],
+                forecast: [30, 45, 32, 60, 75, 90],
+                ai: "Sales are up 18% compared to last month. Electronics is the lead driver. Recommendation: Increase ad spend in North Region.",
+                std: "GET /api/sales_report?period=30d. Result: 200 OK. Total Records: 4,502. Manual sorting required for region-specific trends.",
+                health: "Excellent"
+            },
+            inventory: {
+                labels: ['Electronics', 'Home', 'Beauty', 'Toys'],
+                data: [80, 40, 55, 20],
+                forecast: [85, 45, 60, 25],
+                ai: "Stock levels for 'Toys' are critically low (under 10%). AI predicts a stock-out in 3 days. Automated order drafted.",
+                std: "Stock_count_table: [80, 40, 55, 20]. Buffer_warn: true. Error: 0. User must manually check supplier lead times.",
+                health: "Warning"
+            },
+            marketing: {
+                labels: ['Instagram', 'Google', 'Email', 'Twitter'],
+                data: [1200, 1900, 800, 1500],
+                forecast: [1300, 2100, 900, 1600],
+                ai: "Google Ads showing highest ROI ($4.2 per click). Email engagement is dropping. Suggest moving 15% budget to Google.",
+                std: "Campaign_ID: 99201. CTR: 0.02. Bounce: 45%. Data export ready for manual Excel pivot table analysis.",
+                health: "Moderate"
+            },
+            team: {
+                labels: ['Dev', 'Sales', 'Design', 'Support'],
+                data: [95, 88, 70, 92],
+                forecast: [95, 88, 70, 92],
+                ai: "Design team bottleneck detected. Task completion rate is 20% slower than average. AI suggests adding 1 more freelance designer.",
+                std: "Jira_Stats_Dump: [95, 88, 70, 92]. Total hours logged: 1,240. No correlations found in manual mode.",
+                health: "Bottleneck"
+            }
+        };
+
+        // CHART INITIALIZATION
+        let currentDept = 'sales';
+        const ctx = document.getElementById('deptChart').getContext('2d');
+        let deptChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: deptData.sales.labels,
+                datasets: [{
+                    label: 'Actual Metrics',
+                    data: deptData.sales.data,
+                    borderColor: '#6366f1',
+                    borderWidth: 4,
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(99, 102, 241, 0.05)'
+                }, {
+                    label: 'AI Forecast',
+                    data: deptData.sales.forecast,
+                    borderColor: '#f472b6',
+                    borderDash: [5, 5],
+                    borderWidth: 2,
+                    tension: 0.4,
+                    hidden: false
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // UPDATE DEPARTMENT FUNCTION
+        function updateDept(deptKey, element) {
+            currentDept = deptKey;
+            
+            // UI Updates
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById('display-dept').innerText = deptKey;
+            
+            const data = deptData[deptKey];
+            document.getElementById('ai-report-text').innerText = data.ai;
+            document.getElementById('std-report-text').innerText = data.std;
+            document.getElementById('health-label').innerText = data.health;
+
+            // Chart Updates
+            deptChart.data.labels = data.labels;
+            deptChart.data.datasets[0].data = data.data;
+            deptChart.data.datasets[1].data = data.forecast;
+            
+            // Adjust chart type for Inventory or Marketing
+            if(deptKey === 'inventory' || deptKey === 'marketing') {
+                deptChart.config.type = 'bar';
+            } else {
+                deptChart.config.type = 'line';
+            }
+            
+            deptChart.update();
+        }
+
+        // GLOBAL AI MODE TOGGLE
+        function setGlobalMode(mode) {
+            const body = document.body;
+            const status = document.getElementById('status-text');
+            const btnAi = document.getElementById('btn-ai');
+            const btnStd = document.getElementById('btn-std');
+
+            if (mode === 'ai') {
+                body.className = 'ai-mode';
+                status.innerText = "AI ENGINE ACTIVE";
+                status.style.color = "var(--primary)";
+                btnAi.classList.add('active');
+                btnStd.classList.remove('active');
+                deptChart.data.datasets[1].hidden = false;
+            } else {
+                body.className = 'standard-mode';
+                status.innerText = "MANUAL MODE";
+                status.style.color = "#64748b";
+                btnStd.classList.add('active');
+                btnAi.classList.remove('active');
+                deptChart.data.datasets[1].hidden = true;
+            }
+            deptChart.update();
+        }
+
+        // Initial Load
+        updateDept('sales', document.querySelector('.menu-item.active'));
+    </script>
+</body>
+</html>
